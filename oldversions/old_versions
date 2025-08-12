@@ -391,3 +391,31 @@ root.resizable(False, False)  # Evitar que se redimensione
 btn = tk.Button(root, text="Seleccionar PDFs", command=seleccionar_pdf)
 btn.pack(pady=20)
 root.mainloop()
+
+def procesar_pdf_hibrido(pdf_path):
+    """
+    Combina Camelot para tablas y PyPDF2 para metadatos
+    """
+    # Extraer metadatos con PyPDF2
+    with open(pdf_path, "rb") as file:
+        reader = PyPDF2.PdfReader(file)
+        texto_completo = ""
+        for page in reader.pages:
+            texto_completo += page.extract_text()
+    
+    # Extraer PO No y Style del texto
+    match_po = re.search(r'ORDER #\s*(\d+)', texto_completo)
+    po_no = match_po.group(1) if match_po else ''
+    
+    match_style = re.search(r'Style #\s*([A-Za-z0-9\-]+)', texto_completo)
+    style = match_style.group(1) if match_style else ''
+    
+    # Extraer tablas con Camelot
+    datos_tabla = extraer_tablas_con_camelot(pdf_path)
+    
+    # Combinar metadatos con datos de tabla
+    for fila in datos_tabla:
+        fila['PO No'] = po_no
+        fila['Style'] = style
+    
+    return datos_tabla
